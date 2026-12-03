@@ -166,7 +166,12 @@ def test_current_frontier_families_are_available_and_priced() -> None:
         assert all(model_price(f"{provider}/{entry['id']}") for entry in entries)
 
 
-def test_pricing_uses_specific_model_before_family_prefix() -> None:
+def test_pricing_uses_specific_model_before_family_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        pricing, "PRICES", {"gpt-5": (1.25, 10.0), "gpt-5.6-sol": (4.0, 20.0)}
+    )
     assert model_price("openai/gpt-5.6-sol") == (4.0, 20.0)
     assert model_price("openai/gpt-5") == (1.25, 10.0)
     assert model_pricing("openai/gpt-5-future-snapshot").pricing_key == (
