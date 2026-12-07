@@ -2,6 +2,7 @@ import pytest
 
 from frisket.engine.store.text_passage_match import (
     elided_passage_ranges,
+    passage_occurs,
     passage_ranges,
     located_ranges,
 )
@@ -84,7 +85,9 @@ def test_elided_quote_cites_only_the_quoted_fragments():
 def test_elided_quote_fragments_use_normalized_matching():
     source = "The Mayor’s office said no. Later, it reversed course."
 
-    assert _cited(source, located_ranges(source, "the mayor's office ... reversed")) == [
+    assert _cited(
+        source, located_ranges(source, "the mayor's office ... reversed")
+    ) == [
         "The Mayor’s office",
         "reversed",
     ]
@@ -108,3 +111,23 @@ def test_whole_quote_with_literal_ellipsis_is_cited_as_one_passage():
     source = "Wait... what happened?"
 
     assert _cited(source, located_ranges(source, "Wait… what")) == ["Wait... what"]
+
+
+@pytest.mark.parametrize(
+    ("source", "passage"),
+    [("Straße", "STRAS"), ("Straße", "trasse x"), ("x…y", "..Y"), ("x…y", "X.")],
+)
+def test_relaxed_match_never_splits_one_original_character(source, passage):
+    assert passage_ranges(source, passage) == []
+
+
+def test_relaxed_match_keeps_a_whole_expansion():
+    source = "Die Straße ist lang."
+    ((start, end),) = passage_ranges(source, "STRASSE")
+    assert source[start:end] == "Straße"
+
+
+def test_passage_occurs_counts_inputs_with_several_relaxed_matches():
+    assert passage_occurs("APPROVED or APPROVED", "approved")
+    assert passage_ranges("APPROVED or APPROVED", "approved") == []
+    assert not passage_occurs("rejected", "approved")

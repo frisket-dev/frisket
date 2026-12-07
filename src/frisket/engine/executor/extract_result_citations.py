@@ -156,10 +156,12 @@ def _resolve_claim_source(
     """Resolve a model label only within the inputs visible for this request.
 
     A missing or unknown label is recovered from the quote only when the quote
-    locates in exactly one input (aliases of one input count once).
+    occurs in exactly one input (aliases of one input count once). An input
+    where the quote occurs more than once still counts, so the choice is left
+    unresolved rather than given to another input.
     """
 
-    from frisket.engine.store.text_passage_match import located_ranges
+    from frisket.engine.store.text_passage_match import passage_occurs
     from frisket.engine.store.value_codec import repair_unicode_text
 
     eligible = {
@@ -185,7 +187,7 @@ def _resolve_claim_source(
         name
         for name, source in eligible.items()
         if isinstance(source.get("captured_text"), str)
-        and located_ranges(repair_unicode_text(source["captured_text"]), passage)
+        and passage_occurs(repair_unicode_text(source["captured_text"]), passage)
     ]
     matched_canonical = {
         str(eligible[name].get("alias_of") or name) for name in matched

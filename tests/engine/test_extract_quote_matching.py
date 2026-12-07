@@ -136,6 +136,34 @@ def test_unknown_source_label_stays_unresolved_when_two_inputs_hold_the_quote(
     ]
 
 
+def test_unknown_source_label_stays_unresolved_when_another_input_holds_it_twice(
+    source,
+):
+    project, sheet, _, row = source
+    notes = project.add_column(sheet, "notes", type="text")
+    project.apply_edits(
+        [
+            {
+                "row_id": row,
+                "column_id": notes,
+                "value": "THE MAYOR RESIGNED ON TUESDAY. The Mayor Resigned On Tuesday.",
+            }
+        ]
+    )
+    # Matches "body" once and "notes" twice, both ignoring case: either input
+    # could support it, so neither is chosen.
+    result, links = _extract(
+        source,
+        [{"source": "Council minutes", "quote": "the mayor resigned on tuesday"}],
+        source_name=["body", "notes"],
+    )
+
+    assert links == []
+    assert [value["reason"] for value in _unsupported(project, result)] == [
+        "evidence_source_unresolved"
+    ]
+
+
 def test_unknown_source_label_needs_the_quote_even_with_one_input(source):
     project = source[0]
     result, links = _extract(

@@ -67,8 +67,17 @@ def _find_ranges(source: str, passage: str, *, fold: bool) -> list[tuple[int, in
         if found < 0:
             return matches
         last = found + len(normalized_passage) - 1
-        matches.append((source_ranges[found][0], source_ranges[last][1]))
         start = found + 1
+        # A source character can fold to several comparison characters
+        # ("ß" to "ss", "…" to "..."); a match must cover each one whole.
+        if found > 0 and source_ranges[found - 1] == source_ranges[found]:
+            continue
+        if (
+            last + 1 < len(source_ranges)
+            and source_ranges[last + 1] == source_ranges[last]
+        ):
+            continue
+        matches.append((source_ranges[found][0], source_ranges[last][1]))
 
 
 def passage_ranges(source: str, passage: str) -> list[tuple[int, int]]:
@@ -88,6 +97,28 @@ def passage_ranges(source: str, passage: str) -> list[tuple[int, int]]:
         return exact
     folded = _find_ranges(source, passage, fold=True)
     return folded if len(folded) == 1 else []
+
+
+def passage_occurs(source: str, passage: str) -> bool:
+    """Whether ``source`` contains the passage at least once, in any tier.
+
+    Unlike :func:`located_ranges`, several relaxed matches still count as
+    present, so callers can tell "not in this input" from "ambiguous here".
+    An elided quote counts when every fragment occurs.
+    """
+
+    if not source or not passage:
+        return False
+    if _find_ranges(source, passage, fold=False) or _find_ranges(
+        source, passage, fold=True
+    ):
+        return True
+    if not _ELLIPSIS.search(passage):
+        return False
+    fragments = [part.strip() for part in _ELLIPSIS.split(passage) if part.strip()]
+    return bool(fragments) and all(
+        _find_ranges(source, part, fold=True) for part in fragments
+    )
 
 
 def elided_passage_ranges(source: str, passage: str) -> list[tuple[int, int]]:
