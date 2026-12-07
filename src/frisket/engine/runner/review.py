@@ -471,11 +471,12 @@ def _hydrate_review_bundles(project: Project, keys: list[Any]) -> list[dict[str,
     cells_by_bundle: dict[tuple[int, int, int], list[dict[str, Any]]] = {}
     rows_by_current: dict[tuple[int, int], list[int]] = {}
     output_roles_by_run: dict[int, dict[str, str]] = {}
-    unlocated_by_run: dict[int, set[tuple[int, int]]] = {}
+    unlocated_by_run = {
+        run_id: _unlocated_passage_cells(project, run_id)
+        for run_id in {int(key["run_id"]) for key in keys}
+    }
     for key in keys:
         run_id = int(key["run_id"])
-        if run_id not in unlocated_by_run:
-            unlocated_by_run[run_id] = _unlocated_passage_cells(project, run_id)
         if run_id not in output_roles_by_run:
             run = project.db.execute(
                 "SELECT params FROM runs WHERE id=?", (run_id,)

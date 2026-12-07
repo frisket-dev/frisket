@@ -23,6 +23,8 @@ from frisket.engine.store.citations import record_citation
 from frisket.engine.store.generated_column_claims import GeneratedColumnClaimStore
 from frisket.engine.store.receipts import ReceiptStore
 from frisket.engine.store.runs import RunResultStore
+from frisket.engine.store.text_passage_match import passage_occurs
+from frisket.engine.store.value_codec import repair_unicode_text
 from frisket.engine.store.writer_fence import WriterFence
 
 
@@ -160,9 +162,6 @@ def _resolve_claim_source(
     where the quote occurs more than once still counts, so the choice is left
     unresolved rather than given to another input.
     """
-
-    from frisket.engine.store.text_passage_match import passage_occurs
-    from frisket.engine.store.value_codec import repair_unicode_text
 
     eligible = {
         name: source for name, source in sources.items() if source.get("model_visible")
