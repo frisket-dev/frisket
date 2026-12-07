@@ -432,11 +432,16 @@ def _unlocated_passage_cells(project: Project, run_id: int) -> set[tuple[int, in
                 or fact.get("kind") != "map_extract_grounding_links"
             ):
                 continue
-            cells.update(
-                (int(value["row_id"]), int(value["column_id"]))
-                for value in fact.get("unsupported_values") or ()
-                if value.get("quote_supplied") is True
-            )
+            unsupported = fact.get("unsupported_values")
+            for value in unsupported if isinstance(unsupported, list) else ():
+                if (
+                    not isinstance(value, dict)
+                    or value.get("quote_supplied") is not True
+                ):
+                    continue
+                row_id, column_id = value.get("row_id"), value.get("column_id")
+                if isinstance(row_id, int) and isinstance(column_id, int):
+                    cells.add((row_id, column_id))
     return cells
 
 
@@ -615,7 +620,8 @@ def _hydrate_review_bundles(project: Project, keys: list[Any]) -> list[dict[str,
                 and bool(cell["current_exact"])
                 and bounded_value is None,
                 "citation_unlocated": (
-                    (row_id, column_id) in unlocated_by_run[int(cell["run_id"])]
+                    (row_id, column_id)
+                    in unlocated_by_run.get(int(cell["run_id"]), set())
                     and not _has_active_citation(
                         project, int(cell["run_id"]), row_id, column_id
                     )
