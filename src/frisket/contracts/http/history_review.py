@@ -192,6 +192,8 @@ class ReviewBundleItem(WireModel):
     changed: bool = False
     applied: bool = False
     can_edit: bool
+    # True only when extract recorded a model quote it could not locate.
+    citation_unlocated: bool = False
 
 
 class ReviewBundleSource(WireModel):

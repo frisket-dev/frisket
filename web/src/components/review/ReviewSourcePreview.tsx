@@ -91,7 +91,7 @@ export function ReviewSourcePreview({
   if (activeSource && activeSource.id !== activeSourceId) setActiveSourceId(activeSource.id);
 
   if (currentState?.phase === 'ready' && tabs.length === 0 && bundle?.sources?.length) {
-    return <ReviewInputSources bundle={bundle} />;
+    return <ReviewInputSources bundle={bundle} citationUnlocated={activeField?.citationUnlocated === true} />;
   }
 
   return (

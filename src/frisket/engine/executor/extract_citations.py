@@ -286,9 +286,9 @@ def _captured_text_spans(
         return []
 
     from frisket.engine.store.citations import record_source_span, record_text_surface
-    from frisket.engine.store.text_passage_match import passage_ranges
+    from frisket.engine.store.text_passage_match import located_ranges
 
-    ranges = passage_ranges(text, passage)
+    ranges = located_ranges(text, passage)
     if not ranges:
         return []
     content_hash = _text_hash(text)
