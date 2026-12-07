@@ -116,9 +116,21 @@ def passage_occurs(source: str, passage: str) -> bool:
     if not _ELLIPSIS.search(passage):
         return False
     fragments = [part.strip() for part in _ELLIPSIS.split(passage) if part.strip()]
-    return bool(fragments) and all(
-        _find_ranges(source, part, fold=True) for part in fragments
-    )
+    if not fragments:
+        return False
+    # Some ordered, non-overlapping placement of the fragments must exist;
+    # taking each fragment's earliest occurrence after the previous one decides it.
+    position = 0
+    for fragment in fragments:
+        found = sorted(
+            set(_find_ranges(source, fragment, fold=False))
+            | set(_find_ranges(source, fragment, fold=True))
+        )
+        following = [start_end for start_end in found if start_end[0] >= position]
+        if not following:
+            return False
+        position = following[0][1]
+    return True
 
 
 def elided_passage_ranges(source: str, passage: str) -> list[tuple[int, int]]:

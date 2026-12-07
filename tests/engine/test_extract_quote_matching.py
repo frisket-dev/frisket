@@ -164,6 +164,34 @@ def test_unknown_source_label_stays_unresolved_when_another_input_holds_it_twice
     ]
 
 
+def test_unknown_label_elided_quote_picks_the_input_holding_it_in_order(source):
+    project, sheet, column, row = source
+    notes = project.add_column(sheet, "notes", type="text")
+    project.apply_edits(
+        [
+            {
+                "row_id": row,
+                "column_id": column,
+                "value": "Opened Monday and closed Friday.",
+            },
+            {
+                "row_id": row,
+                "column_id": notes,
+                "value": "Closed Friday and opened Monday.",
+            },
+        ]
+    )
+    result, links = _extract(
+        source,
+        [{"source": "Council minutes", "quote": "Opened Monday ... closed Friday"}],
+        source_name=["body", "notes"],
+    )
+
+    (link,) = links
+    assert _cited_text(project, link) == ["Opened Monday", "closed Friday"]
+    assert _unsupported(project, result) == []
+
+
 def test_unknown_source_label_needs_the_quote_even_with_one_input(source):
     project = source[0]
     result, links = _extract(

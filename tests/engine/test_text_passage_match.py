@@ -131,3 +131,10 @@ def test_passage_occurs_counts_inputs_with_several_relaxed_matches():
     assert passage_occurs("APPROVED or APPROVED", "approved")
     assert passage_ranges("APPROVED or APPROVED", "approved") == []
     assert not passage_occurs("rejected", "approved")
+
+
+def test_passage_occurs_needs_elided_fragments_in_order():
+    passage = "opened Monday ... closed Friday"
+    assert passage_occurs("opened Monday and closed Friday", passage)
+    assert not passage_occurs("closed Friday and opened Monday", passage)
+    assert passage_occurs("Closed Friday, opened Monday, closed Friday", passage)
