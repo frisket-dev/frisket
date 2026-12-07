@@ -14,7 +14,11 @@ const ignorePdfEvent = () => undefined;
 
 /** Typed input fallback for runs without stored citations. These are explicitly
  * current values; saved evidence remains the authoritative run-time source. */
-export function ReviewInputSources({ bundle }: { bundle: Pick<ReviewBundle, 'sources' | 'rowId' | 'rowIndex' | 'sheetId'> }) {
+export function ReviewInputSources({ bundle, citationUnlocated = false }: {
+  bundle: Pick<ReviewBundle, 'sources' | 'rowId' | 'rowIndex' | 'sheetId'>;
+  /** The model returned a quote that extract could not locate in the input. */
+  citationUnlocated?: boolean;
+}) {
   const sources = bundle.sources ?? [];
   const { chromePreferences: { projectId } } = useWorkspaceStores();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,7 +47,9 @@ export function ReviewInputSources({ bundle }: { bundle: Pick<ReviewBundle, 'sou
           onClick={() => { setSelectedId(source.columnId); close(); }}>{source.columnName}</button>} />
     </div>
     <div className={selectedPdfUrl ? `${styles.viewer} ${styles.viewerDocument}` : styles.viewer}>
-      <p className={styles.inputNotice}>Current input · no saved citation for this result</p>
+      <p className={styles.inputNotice}>{citationUnlocated
+        ? "The model returned a quote, but Frisket couldn't locate it in the input."
+        : 'Current input · no saved citation for this result'}</p>
       {selectedPdfUrl
         ? <div className={styles.inputPdf} data-testid="review-input-pdf" role="document" aria-label={`PDF: ${selected!.columnName}`}>
           <Suspense fallback={<PanelLoading label="Loading PDF…" />}>

@@ -3325,6 +3325,8 @@ export interface ReviewBundleField {
   /** False for a partial display or when editing would mutate the wrong cell. */
   canEdit?: boolean;
   changed?: boolean;
+  /** True only when extract recorded a model quote it could not locate in the input. */
+  citationUnlocated?: boolean;
 }
 
 export interface ReviewBundleSource {

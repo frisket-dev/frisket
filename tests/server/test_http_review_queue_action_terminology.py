@@ -162,6 +162,7 @@ def test_http_review_queue_and_bundles_use_action_metadata(tmp_path) -> None:
             "changed": False,
             "applied": True,
             "can_edit": True,
+            "citation_unlocated": False,
         }
     ]
     assert {item["column_name"] for item in bundle["supporting_columns"]} == {

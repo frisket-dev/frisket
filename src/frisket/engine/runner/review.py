@@ -412,6 +412,47 @@ def review_bundles(
     return _hydrate_review_bundles(project, keys)
 
 
+def _unlocated_passage_cells(project: Project, run_id: int) -> set[tuple[int, int]]:
+    """Result cells whose model-supplied quote extract could not locate.
+
+    Reads the stored receipt bodies directly. Only entries that record
+    ``quote_supplied`` count; older receipts leave the reason unknown.
+    """
+
+    cells: set[tuple[int, int]] = set()
+    for row in project.db.execute(
+        "SELECT body FROM receipts WHERE run_id=?", (run_id,)
+    ).fetchall():
+        body = _loads(row["body"])
+        records = body.get("records") if isinstance(body, dict) else None
+        for record in records if isinstance(records, list) else ():
+            fact = record.get("ref") if isinstance(record, dict) else None
+            if (
+                not isinstance(fact, dict)
+                or fact.get("kind") != "map_extract_grounding_links"
+            ):
+                continue
+            cells.update(
+                (int(value["row_id"]), int(value["column_id"]))
+                for value in fact.get("unsupported_values") or ()
+                if value.get("quote_supplied") is True
+            )
+    return cells
+
+
+def _has_active_citation(
+    project: Project, run_id: int, row_id: int, column_id: int
+) -> bool:
+    return (
+        project.db.execute(
+            "SELECT 1 FROM citations WHERE run_id=? AND row_id=? AND column_id=? "
+            "AND status='active' LIMIT 1",
+            (run_id, row_id, column_id),
+        ).fetchone()
+        is not None
+    )
+
+
 def _hydrate_review_bundles(project: Project, keys: list[Any]) -> list[dict[str, Any]]:
     """Build review payloads for ordered bundle keys selected by any strategy."""
 
@@ -425,8 +466,11 @@ def _hydrate_review_bundles(project: Project, keys: list[Any]) -> list[dict[str,
     cells_by_bundle: dict[tuple[int, int, int], list[dict[str, Any]]] = {}
     rows_by_current: dict[tuple[int, int], list[int]] = {}
     output_roles_by_run: dict[int, dict[str, str]] = {}
+    unlocated_by_run: dict[int, set[tuple[int, int]]] = {}
     for key in keys:
         run_id = int(key["run_id"])
+        if run_id not in unlocated_by_run:
+            unlocated_by_run[run_id] = _unlocated_passage_cells(project, run_id)
         if run_id not in output_roles_by_run:
             run = project.db.execute(
                 "SELECT params FROM runs WHERE id=?", (run_id,)
@@ -570,6 +614,12 @@ def _hydrate_review_bundles(project: Project, keys: list[Any]) -> list[dict[str,
                 "can_edit": role == "field"
                 and bool(cell["current_exact"])
                 and bounded_value is None,
+                "citation_unlocated": (
+                    (row_id, column_id) in unlocated_by_run[int(cell["run_id"])]
+                    and not _has_active_citation(
+                        project, int(cell["run_id"]), row_id, column_id
+                    )
+                ),
                 "chore": role == "field"
                 and cell["review_state"] == "unreviewed"
                 and cell["review_decision"] is None

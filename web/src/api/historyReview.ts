@@ -256,6 +256,7 @@ function mapReviewBundleField(
     chore: wire.chore,
     canEdit: wire.bounded_value ? false : wire.can_edit ?? true,
     changed: wire.changed,
+    citationUnlocated: wire.citation_unlocated === true,
   };
 }
 

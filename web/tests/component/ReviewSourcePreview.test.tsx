@@ -144,6 +144,25 @@ describe('ReviewSourcePreview', () => {
     expect(screen.queryByTestId('review-input-pdf')).toBeNull();
   });
 
+  it('says the model quote could not be located only when the result records one', async () => {
+    projectApi.getCellCitations.mockResolvedValue(cellEvidence([]));
+    const sources = [{ columnId: 'input-1', columnName: 'notes', columnType: 'text' as const,
+      semanticType: null, format: null, value: 'A note' }];
+    const unlocated = { ...fieldOne, citationUnlocated: true };
+    const { unmount } = render(<ReviewSourcePreview bundle={{ ...bundle, fields: [unlocated, fieldTwo], sources }}
+      activeField={unlocated} sourceEntries={[]} />);
+    const pane = await screen.findByTestId('review-input-preview');
+    expect(pane).toHaveTextContent("The model returned a quote, but Frisket couldn't locate it in the input.");
+    expect(pane).not.toHaveTextContent('no saved citation for this result');
+    expect(pane).toHaveTextContent('A note');
+    unmount();
+
+    render(<ReviewSourcePreview bundle={{ ...bundle, sources }} activeField={fieldOne} sourceEntries={[]} />);
+    const generic = await screen.findByTestId('review-input-preview');
+    expect(generic).toHaveTextContent('Current input · no saved citation for this result');
+    expect(generic).not.toHaveTextContent("couldn't locate");
+  });
+
   it('shows bounded current-input excerpts and revision downloads without parsing them', async () => {
     projectApi.getCellCitations.mockResolvedValue(cellEvidence([]));
     const row: ReviewBundle = { ...bundle, sources: [{ columnId: 'input-1', columnName: 'Long input',

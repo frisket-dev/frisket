@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from frisket.engine.runner.review import review_bundles
@@ -167,3 +169,55 @@ def test_claim_without_a_quote_is_not_recorded_as_a_rejected_quote(source):
     assert [value["quote_supplied"] for value in _unsupported(project, result)] == [
         False
     ]
+
+
+def _unlocated_flags(project):
+    return [field["citation_unlocated"] for field in _review_bundle(project)["fields"]]
+
+
+def test_review_flags_a_result_whose_model_quote_was_not_located(source):
+    project = source[0]
+    _extract(source, [{"source": "body", "quote": "The governor resigned"}])
+
+    assert _unlocated_flags(project) == [True]
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        [{"source": "body"}],
+        [{"source": "body", "quote": "The mayor’s office said"}],
+        [
+            {"source": "body", "quote": "The governor resigned"},
+            {"source": "body", "quote": "The mayor resigned"},
+        ],
+    ],
+    ids=["no-quote", "linked", "linked-beside-unlocated"],
+)
+def test_review_does_not_flag_results_without_an_unlocated_quote(source, evidence):
+    project = source[0]
+    _extract(source, evidence)
+
+    assert _unlocated_flags(project) == [False]
+
+
+def test_review_treats_receipts_without_quote_supplied_as_unknown(source):
+    project = source[0]
+    result, _ = _extract(source, [{"source": "body", "quote": "The governor resigned"}])
+    body = json.loads(
+        project.db.execute(
+            "SELECT body FROM receipts WHERE id=?", (result.receipt_id,)
+        ).fetchone()[0]
+    )
+    stripped = 0
+    for record in body["records"]:
+        for value in record["ref"].get("unsupported_values", ()):
+            stripped += value.pop("quote_supplied", None) is not None
+    assert stripped == 1
+    with project.db:
+        project.db.execute(
+            "UPDATE receipts SET body=? WHERE id=?",
+            (json.dumps(body), result.receipt_id),
+        )
+
+    assert _unlocated_flags(project) == [False]

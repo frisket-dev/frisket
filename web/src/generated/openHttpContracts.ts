@@ -13131,6 +13131,7 @@ type HttpReviewBundlesPage_ReviewBundleItem = ({
   "can_edit": (boolean);
   "changed"?: (boolean);
   "chore": (boolean);
+  "citation_unlocated"?: (boolean);
   "column_id": (number);
   "column_name": (string);
   "column_type": (string);
