@@ -153,9 +153,14 @@ def extract_prompt_values(project, values, spec, *, prompt_source_columns):
 def _resolve_claim_source(
     sources: dict[str, dict[str, Any]], entry: dict[str, Any]
 ) -> str | None:
-    """Resolve a model label only within the inputs visible for this request."""
+    """Resolve a model label only within the inputs visible for this request.
 
-    from frisket.engine.store.text_passage_match import passage_ranges
+    A missing or unknown label is recovered from the quote only when the quote
+    locates in exactly one input (aliases of one input count once).
+    """
+
+    from frisket.engine.store.text_passage_match import located_ranges
+    from frisket.engine.store.value_codec import repair_unicode_text
 
     eligible = {
         name: source for name, source in sources.items() if source.get("model_visible")
@@ -163,21 +168,24 @@ def _resolve_claim_source(
     requested = entry.get("source")
     if requested is not None:
         label = str(requested).strip()
-        return label if label in eligible else None
-    canonical = {
-        str(source.get("alias_of") or name) for name, source in eligible.items()
-    }
-    if len(canonical) == 1:
-        label = next(iter(canonical))
-        return label if label in eligible else next(iter(eligible))
-    quote = entry.get("quote")
-    if not isinstance(quote, str) or not quote.strip():
+        if label in eligible:
+            return label
+    else:
+        canonical = {
+            str(source.get("alias_of") or name) for name, source in eligible.items()
+        }
+        if len(canonical) == 1:
+            label = next(iter(canonical))
+            return label if label in eligible else next(iter(eligible))
+    requested_passage = entry.get("quote")
+    if not isinstance(requested_passage, str) or not requested_passage.strip():
         return None
+    passage = repair_unicode_text(requested_passage.strip())
     matched = [
         name
         for name, source in eligible.items()
         if isinstance(source.get("captured_text"), str)
-        and passage_ranges(source["captured_text"], quote.strip())
+        and located_ranges(repair_unicode_text(source["captured_text"]), passage)
     ]
     matched_canonical = {
         str(eligible[name].get("alias_of") or name) for name in matched
@@ -223,6 +231,11 @@ def _grounding_artifact_source(
     if is_ocr_source and not has_document_locator and not candidates:
         return source_label
     return None
+
+
+def _has_passage(entry: dict[str, Any]) -> bool:
+    passage = entry.get("quote")
+    return isinstance(passage, str) and bool(passage.strip())
 
 
 def _supports_citation(spans: list[dict[str, Any]], *, required: bool) -> bool:
@@ -421,6 +434,7 @@ class ExtractResultCitations:
                                     "item_index": item_index,
                                     "reason": "evidence_source_unresolved",
                                     "citation_required": self.citation_required,
+                                    "quote_supplied": _has_passage(entry),
                                 }
                             )
                             continue
@@ -438,6 +452,7 @@ class ExtractResultCitations:
                                     "item_index": item_index,
                                     "reason": "evidence_source_unresolved",
                                     "citation_required": self.citation_required,
+                                    "quote_supplied": _has_passage(entry),
                                 }
                             )
                             continue
@@ -486,6 +501,7 @@ class ExtractResultCitations:
                                     "item_index": item_index,
                                     "reason": "evidence_span_unsupported",
                                     "citation_required": self.citation_required,
+                                    "quote_supplied": _has_passage(entry),
                                 }
                             )
                             continue
