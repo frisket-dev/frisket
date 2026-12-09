@@ -4,7 +4,7 @@
     "openrouter": "https://openrouter.ai/api/v1/models",
     "opendocrouter": "https://www.opendocrouter.ai/v1/models"
   },
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "text": {
     "claude-sonnet-5-5": [
       2.0,
@@ -207,8 +207,8 @@
       1.4
     ],
     "qwen/qwen3.8-flash": [
-      0.15,
-      0.47
+      0.113,
+      0.382
     ],
     "qwen/qwen3.8-27b": [
       0.06,
@@ -219,8 +219,8 @@
       1.25
     ],
     "z-ai/glm-5.3-flash": [
-      0.0399,
-      0.0784
+      0.042,
+      0.184
     ],
     "xiaomi/mimo-v2.6-flash": [
       0.14,
@@ -231,8 +231,8 @@
       4.425
     ],
     "qwen/qwen3.7-plus": [
-      0.32,
-      1.28
+      0.2208,
+      0.8808
     ],
     "qwen/qwen3.7-flash": [
       0.03,
@@ -243,11 +243,11 @@
       1.95
     ],
     "qwen/qwen3.6-35b-a3b": [
-      0.111,
-      0.835
+      0.1,
+      0.9
     ],
     "qwen/qwen3.6-27b": [
-      0.25,
+      0.249,
       2.43
     ],
     "qwen/qwen3.6-flash": [
