@@ -40,7 +40,7 @@ beta does not bundle GPU model weights or a GPU runtime.
 - **Parakeet TDT 0.6B v3 (ONNX, int8; downloaded on request)**: NVIDIA's multilingual
   `nvidia/parakeet-tdt-0.6b-v3`, exported to ONNX and published for onnx-asr by
   `istupakov` as `istupakov/parakeet-tdt-0.6b-v3-onnx` at
-  [`8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce`](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/tree/8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce).
+  [`96a516af41686ac16739edcdf3f3292d8cab5789`](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/tree/96a516af41686ac16739edcdf3f3292d8cab5789).
   CC-BY-4.0; the shipped notice is in `licenses/models-CC-BY-4.0.txt`.
 - **Silero VAD 6.2 (ONNX)**: Silero Team's voice-activity model, converted to
   ONNX and published for onnx-asr by `istupakov` as
