@@ -9,7 +9,7 @@ dependencies.
 """
 
 MODEL = "nemo-parakeet-tdt-0.6b-v3"
-MODEL_REVISION = "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce"
+MODEL_REVISION = "96a516af41686ac16739edcdf3f3292d8cab5789"
 VAD_REVISION = "b3e3ee3cce4c11ceb63b1a0b229d916069c1ddf6"
 MODEL_FILES = (
     "config.json",

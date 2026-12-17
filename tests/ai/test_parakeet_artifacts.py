@@ -31,7 +31,7 @@ def test_v3_int8_pin_is_shared_by_runtime_and_manifest() -> None:
     assert artifacts.PARAKEET_MODEL_REPO == "istupakov/parakeet-tdt-0.6b-v3-onnx"
     assert artifacts.PARAKEET_MODEL == "nemo-parakeet-tdt-0.6b-v3"
     assert (
-        artifacts.PARAKEET_MODEL_REVISION == "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce"
+        artifacts.PARAKEET_MODEL_REVISION == "96a516af41686ac16739edcdf3f3292d8cab5789"
     )
     assert artifacts.PARAKEET_MODEL_FILES == (
         "config.json",
