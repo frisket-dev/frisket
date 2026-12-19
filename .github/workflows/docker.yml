@@ -154,7 +154,7 @@ jobs:
         run: |
           image="frisket-ci:${{ github.sha }}-${{ matrix.tag_suffix }}"
           version="$(docker run --rm --platform '${{ matrix.platform }}' --entrypoint exiftool "$image" -ver)"
-          test "$version" = "13.59"
+          test "$version" = "13.69"
           docker run --rm --platform '${{ matrix.platform }}' \
             --entrypoint uv \
             --volume "$PWD/scripts/smoke/smoke_media_metadata_runtime.py:/tmp/smoke_media_metadata_runtime.py:ro" \
@@ -225,7 +225,7 @@ jobs:
           body="$(curl -fsS http://127.0.0.1:8000/api/ready)"
           python3 -c 'import json,sys; sys.exit(0 if json.loads(sys.argv[1]).get("ok") is True else 1)' "$body"
           # Media toolbelt at the exact pinned versions (Dockerfile pins).
-          test "$(run --entrypoint exiftool "$image" -ver)" = '13.59'
+          test "$(run --entrypoint exiftool "$image" -ver)" = '13.69'
           run --entrypoint deno "$image" --version | head -n 1 | grep -q '^deno 2\.9\.3 '
       - name: Tear down Compose stack
         if: always()

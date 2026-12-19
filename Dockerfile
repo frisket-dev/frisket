@@ -29,8 +29,8 @@ RUN npm run build
 
 # Stage 2: python app + media toolbelt
 FROM python:3.12-slim-trixie
-ARG EXIFTOOL_VERSION=13.59
-ARG EXIFTOOL_SHA256=668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a
+ARG EXIFTOOL_VERSION=13.69
+ARG EXIFTOOL_SHA256=6426f72d4c1e4f5893f0d00da7b4131512c31722bed07fc15f189f50b2c9af36
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config libicu-dev ffmpeg poppler-utils curl perl \
     libgl1 libglib2.0-0 libxcb1 \

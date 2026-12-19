@@ -31,13 +31,13 @@ cache entry. The Docker image prewarms the same exact model.
 - **Component:** ExifTool / Image-ExifTool
 - **Upstream:** <https://exiftool.org/>
 - **Copyright:** Copyright 2003-2026, Phil Harvey
-- **Bundled version:** 13.59
+- **Bundled version:** 13.69
 - **Source archive:**
-  <https://sourceforge.net/projects/exiftool/files/Image-ExifTool-13.59.tar.gz/download>
+  <https://sourceforge.net/projects/exiftool/files/Image-ExifTool-13.69.tar.gz/download>
 - **SHA-256:**
-  `668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a`
+  `6426f72d4c1e4f5893f0d00da7b4131512c31722bed07fc15f189f50b2c9af36`
 - **Upstream checksum record:**
-  <https://exiftool.org/checksums-13.59.txt>
+  <https://exiftool.org/checksums-13.69.txt>
 - **License:** `Artistic-1.0-Perl OR GPL-1.0-or-later`. ExifTool is distributed
   under the same terms as Perl: the recipient may choose the Perl Artistic
   License or GNU GPL version 1 or, at their option, any later version. The
@@ -49,7 +49,7 @@ cache entry. The Docker image prewarms the same exact model.
 
 Frisket downloads the archive named above, verifies the exact SHA-256, builds
 it with its upstream Perl installation procedure, and checks that
-`exiftool -ver` reports `13.59`. The installed copy is present in the
+`exiftool -ver` reports `13.69`. The installed copy is present in the
 first-party team Docker image at `/usr/local/bin/exiftool`. It is not copied
 into the Frisket Python wheel. Extraction envelopes report the adapter version
 that processed each blob. The image digest, provenance, or SBOM produced by

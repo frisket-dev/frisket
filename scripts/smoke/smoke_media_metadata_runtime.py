@@ -147,7 +147,7 @@ def main() -> None:
             assert normalized["format"] == expected_format
             assert normalized["probe_status"] == "ok"
             assert adapters["exiftool"]["outcome"] == "success"
-            assert adapters["exiftool"]["version"] == "13.59"
+            assert adapters["exiftool"]["version"] == "13.69"
             if expected_kind in {"audio", "video"}:
                 assert adapters["ffprobe"]["outcome"] == "success"
                 assert adapters["ffprobe"]["version"]
