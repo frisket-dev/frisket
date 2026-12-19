@@ -463,7 +463,7 @@ jobs:
             exit 1
           fi
           docker pull --platform "$PLATFORM" "$IMAGE@$DIGEST"
-          test "$(docker run --rm --platform "$PLATFORM" --entrypoint exiftool "$IMAGE@$DIGEST" -ver)" = "13.59"
+          test "$(docker run --rm --platform "$PLATFORM" --entrypoint exiftool "$IMAGE@$DIGEST" -ver)" = "13.69"
           docker run --rm --platform "$PLATFORM" \
             --entrypoint uv \
             --volume "$PWD/scripts/smoke/smoke_media_metadata_runtime.py:/tmp/smoke_media_metadata_runtime.py:ro" \
