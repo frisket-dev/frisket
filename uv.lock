@@ -1348,7 +1348,7 @@ wheels = [
 
 [[package]]
 name = "frisket-data"
-version = "0.1.1a123"
+version = "0.1.1a124"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },

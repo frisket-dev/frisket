@@ -194,7 +194,9 @@ def public_columns(
             },
         )
         target = choice["target_type"]
-        date_order = choice.get("date_order")
+        date_order = (
+            choice.get("date_order") if target in {"date", "datetime"} else None
+        )
         counts = _chosen_counts(stat, target, date_order)
         counts_by_date_order = _counts_by_date_order(stat, target)
         samples = [
@@ -211,7 +213,11 @@ def public_columns(
             {"leading_zero": "leading_zeros"}.get(item, item)
             for item in stat["needs_review"]
         ]
-        if stat["ambiguous_date_order"] and "ambiguous_date_order" not in needs:
+        if (
+            target in {"date", "datetime"}
+            and stat["ambiguous_date_order"]
+            and "ambiguous_date_order" not in needs
+        ):
             needs.append("ambiguous_date_order")
         if counts.get("time_dropped") and "time_dropped" not in needs:
             needs.append("time_dropped")
@@ -243,8 +249,12 @@ def default_choices(scan: Mapping[str, Any]) -> list[dict[str, Any]]:
             "source_index": int(item["column"]["index"]),
             "included": item["suggested_type"] != "omit",
             "target_type": item["suggested_type"],
-            "date_order": item.get("suggested_date_order")
-            or ("month_first" if item["ambiguous_date_order"] else None),
+            "date_order": (
+                item.get("suggested_date_order")
+                or ("month_first" if item["ambiguous_date_order"] else None)
+            )
+            if item["suggested_type"] in {"date", "datetime"}
+            else None,
         }
         for item in scan["stats"]["columns"]
     ]

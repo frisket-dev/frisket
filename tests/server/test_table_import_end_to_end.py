@@ -506,3 +506,114 @@ def test_busy_append_admission_leaves_only_queued_reservation(tmp_path, state):
         ).fetchone()[0]
         == "completed"
     )
+
+
+def test_mixed_ambiguous_date_text_and_temporal_switch_commit_via_http(tmp_path):
+    app = create_app(tmp_path / "workspace")
+    client = TestClient(app, raise_server_exceptions=False)
+    pid = client.post("/api/projects", json={"name": "Date order imports"}).json()["id"]
+    drain_queue(client, worker_id="date-order-setup")
+    base = f"/api/projects/{pid}"
+
+    # 1) Mixed ambiguous date + text column commits directly as text without 500.
+    mixed_csv = b"notes\n03/04/2025\n05/06/2025\nnot a date\nstill text\n"
+    created = client.post(
+        f"{base}/import/table-imports/file",
+        files={"file": ("mixed.csv", mixed_csv)},
+    )
+    assert created.status_code == 201, created.text
+    mixed_draft_id = created.json()["draft_id"]
+    mixed_url = f"{base}/import/table-imports/{mixed_draft_id}"
+    drain_queue(client, worker_id="date-order-mixed-scan")
+    mixed_draft = client.get(mixed_url).json()
+    mixed_col = mixed_draft["columns"][0]
+    assert mixed_col["suggested_type"] == "text"
+    assert mixed_col["ambiguous_date_order"] is True
+    assert mixed_col["date_order"] is None
+    assert "ambiguous_date_order" not in mixed_col["needs_review"]
+
+    mixed_commit = client.post(
+        f"{mixed_url}/commit",
+        json={
+            "expected_revision": mixed_draft["revision"],
+            "idempotency_key": "commit-mixed-text",
+        },
+    )
+    assert mixed_commit.status_code == 200, mixed_commit.text
+    drain_queue(client, worker_id="date-order-mixed-commit")
+    mixed_sheet = client.get(
+        f"{base}/sheets/{mixed_commit.json()['sheet_id']}/data"
+    ).json()
+    assert mixed_sheet["columns"][0]["type"] == "text"
+    mixed_col_id = str(mixed_sheet["columns"][0]["id"])
+    assert [row["cells"][mixed_col_id] for row in mixed_sheet["rows"]] == [
+        "03/04/2025",
+        "05/06/2025",
+        "not a date",
+        "still text",
+    ]
+
+    # 2) Switching a temporal column with date_order to text commits cleanly as text.
+    dates_csv = b"when\n31/01/2025\n18/02/2025\n"
+    dates_created = client.post(
+        f"{base}/import/table-imports/file",
+        files={"file": ("dates.csv", dates_csv)},
+    )
+    assert dates_created.status_code == 201, dates_created.text
+    dates_url = f"{base}/import/table-imports/{dates_created.json()['draft_id']}"
+    drain_queue(client, worker_id="date-order-dates-scan")
+    dates_draft = client.get(dates_url).json()
+    assert dates_draft["columns"][0]["target_type"] == "date"
+    assert dates_draft["columns"][0]["date_order"] == "day_first"
+
+    patched = client.patch(
+        f"{dates_url}/columns",
+        json={
+            "expected_revision": dates_draft["revision"],
+            "columns": [
+                {
+                    "source_index": 0,
+                    "included": True,
+                    "target_type": "text",
+                    "date_order": None,
+                }
+            ],
+        },
+    )
+    assert patched.status_code == 200, patched.text
+    dates_draft = patched.json()
+    assert dates_draft["columns"][0]["target_type"] == "text"
+    assert dates_draft["columns"][0]["date_order"] is None
+
+    dates_dest = client.patch(
+        f"{dates_url}/destination",
+        json={
+            "expected_revision": dates_draft["revision"],
+            "destination": {"kind": "new", "sheet_name": "Dates as text"},
+            "mappings": [
+                {"source_index": 0, "target": {"kind": "new", "name": "when"}}
+            ],
+            "dedup": {"enabled": False},
+        },
+    )
+    assert dates_dest.status_code == 200, dates_dest.text
+    dates_draft = dates_dest.json()
+
+    dates_commit = client.post(
+        f"{dates_url}/commit",
+        json={
+            "expected_revision": dates_draft["revision"],
+            "idempotency_key": "commit-switched-text",
+        },
+    )
+    assert dates_commit.status_code == 200, dates_commit.text
+    drain_queue(client, worker_id="date-order-dates-commit")
+    dates_sheet = client.get(
+        f"{base}/sheets/{dates_commit.json()['sheet_id']}/data"
+    ).json()
+    assert dates_sheet["columns"][0]["type"] == "text"
+    dates_col_id = str(dates_sheet["columns"][0]["id"])
+    assert [row["cells"][dates_col_id] for row in dates_sheet["rows"]] == [
+        "31/01/2025",
+        "18/02/2025",
+    ]

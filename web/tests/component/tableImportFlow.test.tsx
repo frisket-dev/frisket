@@ -708,4 +708,109 @@ describe('TableImportFlow', () => {
 
     expect(screen.getByText('amount; originals listed in Errors')).toBeVisible();
   });
+
+  it.each([
+    { nextType: 'text' as const, included: true },
+    { nextType: 'omit' as const, included: false },
+  ])('clears date_order when switching a date column to $nextType', async ({ nextType, included }) => {
+    const base = draft().columns[0];
+    const initial = draft({
+      columns: [{
+        ...base,
+        source_index: 0,
+        name: 'filed_on',
+        original_name: 'filed_on',
+        target_type: 'date',
+        suggested_type: 'date',
+        date_order: 'day_first',
+        inferred_date_order: 'day_first',
+      }],
+    });
+    const api = mockApi(initial);
+    renderFlow(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Columns →' }));
+
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Type for filed_on' }), { target: { value: nextType } });
+
+    await waitFor(() => expect(api.updateColumns).toHaveBeenCalledWith(
+      'project-1',
+      initial.draft_id,
+      initial.revision,
+      [{ source_index: 0, included, target_type: nextType, date_order: null }],
+    ));
+  });
+
+  it.each([
+    { action: 'Apply' as const, targetType: 'text' as const, included: true },
+    { action: 'Leave out' as const, targetType: 'omit' as const, included: false },
+  ])('clears date_order when bulk-applying $targetType to a selected date column', async ({ action, targetType, included }) => {
+    const base = draft().columns[0];
+    const initial = draft({
+      columns: [{
+        ...base,
+        source_index: 0,
+        name: 'filed_on',
+        original_name: 'filed_on',
+        target_type: 'date',
+        suggested_type: 'date',
+        date_order: 'month_first',
+        inferred_date_order: 'month_first',
+      }],
+    });
+    const api = mockApi(initial);
+    renderFlow(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Columns →' }));
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select filed_on' }));
+    fireEvent.click(screen.getByRole('button', { name: action }));
+
+    await waitFor(() => expect(api.updateColumns).toHaveBeenCalledWith(
+      'project-1',
+      initial.draft_id,
+      initial.revision,
+      [{ source_index: 0, included, target_type: targetType, date_order: null }],
+    ));
+  });
+
+  it('clears a stale date_order on an untouched non-temporal column when editing another column', async () => {
+    const base = draft().columns[0];
+    const initial = draft({
+      columns: [
+        {
+          ...base,
+          source_index: 0,
+          name: 'notes',
+          original_name: 'notes',
+          target_type: 'text',
+          suggested_type: 'text',
+          date_order: 'month_first',
+          ambiguous_date_order: true,
+        },
+        {
+          ...base,
+          source_index: 1,
+          name: 'amount',
+          original_name: 'amount',
+          target_type: 'number',
+          suggested_type: 'number',
+          date_order: null,
+        },
+      ],
+    });
+    const api = mockApi(initial);
+    renderFlow(api);
+    fireEvent.click(await screen.findByRole('button', { name: 'Columns →' }));
+
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Type for amount' }), { target: { value: 'integer' } });
+
+    await waitFor(() => expect(api.updateColumns).toHaveBeenCalledWith(
+      'project-1',
+      initial.draft_id,
+      initial.revision,
+      [
+        { source_index: 0, included: true, target_type: 'text', date_order: null },
+        { source_index: 1, included: true, target_type: 'integer', date_order: null },
+      ],
+    ));
+  });
 });

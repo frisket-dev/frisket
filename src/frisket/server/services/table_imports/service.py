@@ -795,14 +795,19 @@ class TableImportService:
                         ),
                     )
                 target_name = str(target_row["name"])
+            target_type = parse_target_type(str(choice["target_type"]))
             frozen_columns.append(
                 FrozenTableImportColumn(
                     source_index=source_index,
                     source_name=str(stats_by_index[source_index]["name"]),
                     target_name=target_name,
-                    target_type=parse_target_type(str(choice["target_type"])),
+                    target_type=target_type,
                     target_column_id=target_column_id,
-                    date_order=choice.get("date_order"),
+                    date_order=(
+                        choice.get("date_order")
+                        if target_type in {"date", "datetime"}
+                        else None
+                    ),
                 )
             )
         dedup = None

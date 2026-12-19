@@ -356,7 +356,10 @@ export function ColumnsStep({ draft, busy, onBack, onColumns, onContinue }: {
     if (filter === 'omitted') return !column.included || column.target_type === 'omit';
     return true;
   }), [draft.columns, filter, query]);
-  const patchFor = (column: TableImportColumn, patch: Partial<TableImportColumnPatch>): TableImportColumnPatch => ({ source_index: column.source_index, included: column.included, target_type: column.target_type, date_order: column.date_order, ...patch });
+  const patchFor = (column: TableImportColumn, patch: Partial<TableImportColumnPatch>): TableImportColumnPatch => {
+    const next: TableImportColumnPatch = { source_index: column.source_index, included: column.included, target_type: column.target_type, date_order: column.date_order, ...patch };
+    return { ...next, date_order: next.target_type === 'date' || next.target_type === 'datetime' ? next.date_order : null };
+  };
   const changeOne = (column: TableImportColumn, patch: Partial<TableImportColumnPatch>) => onColumns(draft.columns.map((candidate) => patchFor(candidate, candidate.source_index === column.source_index ? patch : {})));
   const applySelected = (targetType: TableImportTargetType) => {
     onColumns(draft.columns.map((column) => patchFor(column, selected.has(column.source_index) ? { target_type: targetType, included: targetType !== 'omit' } : {})));

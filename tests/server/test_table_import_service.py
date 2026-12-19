@@ -3,6 +3,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
+import json
 from pathlib import Path
 from threading import Event, Lock
 import zipfile
@@ -1282,3 +1283,127 @@ def test_encrypted_workbook_password_is_transient_and_decrypted_source_is_readab
         / "table-draft.json"
     ).read_text("utf-8")
     assert "correct horse" not in draft_text
+
+
+def test_mixed_ambiguous_date_text_column_omits_date_order_and_freezes(
+    tmp_path: Path,
+) -> None:
+    workspace, project_id, service = _service(tmp_path)
+    payload = b"notes\n03/04/2025\n05/06/2025\nnot a date\nstill text\n"
+    created = service.create(project_id, _upload(payload, "mixed.csv"), input_kind="file")
+    scanned = service.scan(project_id, created.draft_id, settings_revision=0)
+
+    column = scanned.columns[0]
+    assert column.suggested_type == "text"
+    assert column.ambiguous_date_order is True
+    assert column.target_type == "text"
+    assert column.date_order is None
+    assert "ambiguous_date_order" not in column.needs_review
+
+    draft_path = (
+        Path(workspace.get(project_id).path)
+        / ".imports"
+        / created.draft_id
+        / "table-draft.json"
+    )
+    stored = json.loads(draft_path.read_text("utf-8"))
+    assert stored["column_choices"][0]["target_type"] == "text"
+    assert stored["column_choices"][0]["date_order"] is None
+
+    frozen = service.freeze_for_commit(
+        project_id,
+        created.draft_id,
+        expected_revision=scanned.revision,
+        idempotency_key="mixed-ambiguous-text",
+    )
+    assert isinstance(frozen, FrozenTableImport)
+    assert frozen.plan.columns[0].target_type == "text"
+    assert frozen.plan.columns[0].date_order is None
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_order"),
+    [
+        (b"when\n31/01/2025\n18/02/2025\n", "day_first"),
+        (b"when\n03/04/2025\n05/06/2025\n", "month_first"),
+    ],
+)
+def test_switching_temporal_column_to_text_clears_date_order_and_freezes(
+    tmp_path: Path, payload: bytes, expected_order: str
+) -> None:
+    _workspace, project_id, service = _service(tmp_path)
+    created = service.create(project_id, _upload(payload, "dates.csv"), input_kind="file")
+    scanned = service.scan(project_id, created.draft_id, settings_revision=0)
+    assert scanned.columns[0].target_type == "date"
+    assert scanned.columns[0].date_order == expected_order
+
+    switched = service.update_columns(
+        project_id,
+        created.draft_id,
+        expected_revision=scanned.revision,
+        columns=[
+            {
+                "source_index": 0,
+                "included": True,
+                "target_type": "text",
+                "date_order": None,
+            }
+        ],
+    )
+    assert switched.columns[0].target_type == "text"
+    assert switched.columns[0].date_order is None
+    assert "ambiguous_date_order" not in switched.columns[0].needs_review
+
+    dest = service.update_destination(
+        project_id,
+        created.draft_id,
+        expected_revision=switched.revision,
+        destination={"kind": "new", "sheet_name": f"dates-{expected_order}"},
+        mappings=[{"source_index": 0, "target": {"kind": "new", "name": "when"}}],
+        dedup={"enabled": False, "key_source_index": None},
+    )
+    frozen = service.freeze_for_commit(
+        project_id,
+        created.draft_id,
+        expected_revision=dest.revision,
+        idempotency_key=f"switch-to-text-{expected_order}",
+    )
+    assert isinstance(frozen, FrozenTableImport)
+    assert frozen.plan.columns[0].target_type == "text"
+    assert frozen.plan.columns[0].date_order is None
+
+
+def test_stale_draft_with_non_temporal_date_order_normalizes_and_freezes(
+    tmp_path: Path,
+) -> None:
+    workspace, project_id, service = _service(tmp_path)
+    payload = b"notes\n03/04/2025\n05/06/2025\nnot a date\nstill text\n"
+    created = service.create(project_id, _upload(payload, "stale.csv"), input_kind="file")
+    scanned = service.scan(project_id, created.draft_id, settings_revision=0)
+
+    draft_path = (
+        Path(workspace.get(project_id).path)
+        / ".imports"
+        / created.draft_id
+        / "table-draft.json"
+    )
+    stored = json.loads(draft_path.read_text("utf-8"))
+    stored["column_choices"][0]["included"] = True
+    stored["column_choices"][0]["target_type"] = "text"
+    stored["column_choices"][0]["date_order"] = "month_first"
+    draft_path.write_text(json.dumps(stored), "utf-8")
+
+    status = service.status(project_id, created.draft_id)
+    assert status.columns[0].target_type == "text"
+    assert status.columns[0].date_order is None
+    assert "ambiguous_date_order" not in status.columns[0].needs_review
+
+    frozen = service.freeze_for_commit(
+        project_id,
+        created.draft_id,
+        expected_revision=scanned.revision,
+        idempotency_key="stale-draft-text-date-order",
+    )
+    assert isinstance(frozen, FrozenTableImport)
+    assert frozen.plan.columns[0].target_type == "text"
+    assert frozen.plan.columns[0].date_order is None
