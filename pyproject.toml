@@ -1,6 +1,6 @@
 [project]
 name = "frisket-data"
-version = "0.1.1a121"
+version = "0.1.1a122"
 description = "Local-first AI spreadsheet workflows for journalists and researchers."
 readme = "README.md"
 authors = [
