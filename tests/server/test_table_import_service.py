@@ -1290,7 +1290,9 @@ def test_mixed_ambiguous_date_text_column_omits_date_order_and_freezes(
 ) -> None:
     workspace, project_id, service = _service(tmp_path)
     payload = b"notes\n03/04/2025\n05/06/2025\nnot a date\nstill text\n"
-    created = service.create(project_id, _upload(payload, "mixed.csv"), input_kind="file")
+    created = service.create(
+        project_id, _upload(payload, "mixed.csv"), input_kind="file"
+    )
     scanned = service.scan(project_id, created.draft_id, settings_revision=0)
 
     column = scanned.columns[0]
@@ -1332,7 +1334,9 @@ def test_switching_temporal_column_to_text_clears_date_order_and_freezes(
     tmp_path: Path, payload: bytes, expected_order: str
 ) -> None:
     _workspace, project_id, service = _service(tmp_path)
-    created = service.create(project_id, _upload(payload, "dates.csv"), input_kind="file")
+    created = service.create(
+        project_id, _upload(payload, "dates.csv"), input_kind="file"
+    )
     scanned = service.scan(project_id, created.draft_id, settings_revision=0)
     assert scanned.columns[0].target_type == "date"
     assert scanned.columns[0].date_order == expected_order
@@ -1378,7 +1382,9 @@ def test_stale_draft_with_non_temporal_date_order_normalizes_and_freezes(
 ) -> None:
     workspace, project_id, service = _service(tmp_path)
     payload = b"notes\n03/04/2025\n05/06/2025\nnot a date\nstill text\n"
-    created = service.create(project_id, _upload(payload, "stale.csv"), input_kind="file")
+    created = service.create(
+        project_id, _upload(payload, "stale.csv"), input_kind="file"
+    )
     scanned = service.scan(project_id, created.draft_id, settings_revision=0)
 
     draft_path = (
