@@ -4,7 +4,7 @@
     "openrouter": "https://openrouter.ai/api/v1/models",
     "opendocrouter": "https://www.opendocrouter.ai/v1/models"
   },
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "text": {
     "claude-sonnet-5-5": [
       2.0,
@@ -211,8 +211,8 @@
       0.47
     ],
     "qwen/qwen3.8-27b": [
-      0.06,
-      1.96
+      0.04,
+      2.3
     ],
     "z-ai/glm-5.3-flashx": [
       0.37,
@@ -287,8 +287,8 @@
       2.42
     ],
     "z-ai/glm-5.1": [
-      0.966,
-      3.036
+      1.95,
+      6.2
     ],
     "z-ai/glm-5-turbo": [
       1.2,
