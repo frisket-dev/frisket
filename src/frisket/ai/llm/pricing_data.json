@@ -4,7 +4,7 @@
     "openrouter": "https://openrouter.ai/api/v1/models",
     "opendocrouter": "https://www.opendocrouter.ai/v1/models"
   },
-  "updated": "2026-12-30",
+  "updated": "2027-01-02",
   "text": {
     "claude-sonnet-5-5": [
       2.0,
@@ -139,20 +139,20 @@
       0.4
     ],
     "gemini-3.8-flash": [
-      0.75,
-      3.75
+      1.5,
+      7.5
     ],
     "gemini-3.5-flash-lite": [
       0.3,
       2.5
     ],
     "gemini-3.7-flash": [
-      0.75,
-      3.75
+      1.5,
+      7.5
     ],
     "gemini-3.6-flash": [
-      0.75,
-      3.75
+      1.5,
+      7.5
     ],
     "gemini-3.5-flash": [
       1.5,
@@ -247,7 +247,7 @@
       0.9
     ],
     "qwen/qwen3.6-27b": [
-      0.45,
+      0.32,
       3.2
     ],
     "qwen/qwen3.6-flash": [
@@ -267,8 +267,8 @@
       1.0
     ],
     "qwen/qwen3.5-27b": [
-      0.26,
-      2.6
+      0.195,
+      1.56
     ],
     "qwen/qwen3.5-9b": [
       0.085,
@@ -287,8 +287,8 @@
       5.2
     ],
     "z-ai/glm-5.1": [
-      1.95,
-      6.2
+      1.19,
+      3.74
     ],
     "z-ai/glm-5-turbo": [
       1.2,
